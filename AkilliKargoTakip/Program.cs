@@ -1,17 +1,33 @@
+using AkilliKargoTakip.Data;
+using AkilliKargoTakip.UI;
+using DevExpress.LookAndFeel;
+using DevExpress.XtraEditors;
+
 namespace AkilliKargoTakip
 {
     internal static class Program
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+            UserLookAndFeel.Default.SetSkinStyle("WXI");
+
+            try
+            {
+                DatabaseInitializer.Initialize();
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show(
+                    $"Veritabanı başlatılırken hata oluştu:\n{ex.Message}",
+                    "Başlatma Hatası",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            Application.Run(new AnaForm());
         }
     }
 }
