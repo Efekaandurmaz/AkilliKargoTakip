@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AkilliKargoTakip.Entities;
 using AkilliKargoTakip.Services;
 using DevExpress.XtraEditors;
@@ -16,6 +17,7 @@ namespace AkilliKargoTakip.UI
         private readonly IKuryeServisi _kuryeServisi = new KuryeServisi();
         private readonly GeminiYapayZekaServisi _yapayZekaServisi;
         private readonly KargoRiskAnalizcisi _riskAnalizcisi = new KargoRiskAnalizcisi();
+        private readonly IRaporServisi _raporServisi = new PdfRaporServisi();
 
         private readonly XtraTabControl _tabControl = new XtraTabControl();
 
@@ -110,6 +112,8 @@ namespace AkilliKargoTakip.UI
             SimpleButton btnGuncelle = ButonOlustur("Güncelle", 90, BtnKargoGuncelle_Click);
             SimpleButton btnDurum = ButonOlustur("Durum Güncelle", 120, BtnKargoDurum_Click);
             SimpleButton btnKuryeAta = ButonOlustur("Kurye Ata", 95, BtnKuryeAta_Click);
+            SimpleButton btnPdfFis = ButonOlustur("PDF Fişi", 85, BtnKargoFisiPdf_Click);
+            SimpleButton btnPdfListe = ButonOlustur("PDF Liste", 90, BtnKargoListesiPdf_Click);
             SimpleButton btnSil = ButonOlustur("Sil", 75, BtnKargoSil_Click);
             SimpleButton btnYenile = ButonOlustur("Yenile", 80, (_, _) => KargolariYukle());
 
@@ -132,7 +136,7 @@ namespace AkilliKargoTakip.UI
 
             butonAkisi.Controls.AddRange(new Control[]
             {
-                btnYeni, btnGuncelle, btnDurum, btnKuryeAta, btnSil, btnYenile, _txtKargoAra, _cmbDurumFiltre
+                btnYeni, btnGuncelle, btnDurum, btnKuryeAta, btnPdfFis, btnPdfListe, btnSil, btnYenile, _txtKargoAra, _cmbDurumFiltre
             });
             aracCubugu.Controls.Add(butonAkisi);
 
@@ -293,10 +297,11 @@ namespace AkilliKargoTakip.UI
             _btnAiMusteriMesaj.Click += BtnAiMusteriMesaj_Click;
 
             SimpleButton btnRiskYenile = ButonOlustur("Risk Tablosunu Yenile", 150, (_, _) => RiskTablosunuYukle());
+            SimpleButton btnRiskPdf = ButonOlustur("Risk PDF Raporu", 130, BtnRiskPdf_Click);
 
             hazirButonlar.Controls.AddRange(new Control[]
             {
-                _btnAiRiskAnalizi, _btnAiKargoOzet, _btnAiMusteriMesaj, btnRiskYenile
+                _btnAiRiskAnalizi, _btnAiKargoOzet, _btnAiMusteriMesaj, btnRiskYenile, btnRiskPdf
             });
 
             ustPanel.Controls.Add(hazirButonlar);
@@ -599,6 +604,106 @@ namespace AkilliKargoTakip.UI
                 {
                     XtraMessageBox.Show(ex.Message, "Kurye Atama Hatası", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
+            }
+        }
+
+        private void BtnKargoFisiPdf_Click(object? sender, EventArgs e)
+        {
+            if (_viewKargolar.GetFocusedRow() is not KargoListeItem secili)
+            {
+                XtraMessageBox.Show("Lütfen PDF fişi oluşturulacak kargoyu seçin.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            KargoBase? kargo = _kargoServisi.DetayliGetir(secili.Id);
+            if (kargo == null)
+            {
+                XtraMessageBox.Show("Seçili kargo bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using SaveFileDialog dialog = new SaveFileDialog
+            {
+                Title = "Kargo Gönderi Fişini PDF Olarak Kaydet",
+                Filter = "PDF Dosyası (*.pdf)|*.pdf",
+                FileName = $"KargoFisi_{kargo.TakipNo}.pdf"
+            };
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                _raporServisi.KargoFisiPdfOlustur(kargo, dialog.FileName);
+                PdfAcOnayiSor(dialog.FileName);
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show(ex.Message, "PDF Oluşturma Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void BtnKargoListesiPdf_Click(object? sender, EventArgs e)
+        {
+            using SaveFileDialog dialog = new SaveFileDialog
+            {
+                Title = "Kargo Listesini PDF Olarak Kaydet",
+                Filter = "PDF Dosyası (*.pdf)|*.pdf",
+                FileName = $"KargoListesi_{DateTime.Now:yyyyMMdd_HHmm}.pdf"
+            };
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                _raporServisi.TabloPdfAktar(_gridKargolar, "Kargo Listesi Raporu", dialog.FileName);
+                PdfAcOnayiSor(dialog.FileName);
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show(ex.Message, "PDF Aktarma Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void BtnRiskPdf_Click(object? sender, EventArgs e)
+        {
+            using SaveFileDialog dialog = new SaveFileDialog
+            {
+                Title = "Gecikme Riski Raporunu PDF Olarak Kaydet",
+                Filter = "PDF Dosyası (*.pdf)|*.pdf",
+                FileName = $"GecikmeRiskiRaporu_{DateTime.Now:yyyyMMdd_HHmm}.pdf"
+            };
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                _raporServisi.TabloPdfAktar(_gridRiskler, "Kargo Gecikme Riski Raporu", dialog.FileName);
+                PdfAcOnayiSor(dialog.FileName);
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show(ex.Message, "PDF Aktarma Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void PdfAcOnayiSor(string dosyaYolu)
+        {
+            if (XtraMessageBox.Show(
+                $"PDF başarıyla oluşturuldu:\n{dosyaYolu}\n\nŞimdi açmak ister misiniz?",
+                "PDF Hazır",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                Process.Start(new ProcessStartInfo(dosyaYolu) { UseShellExecute = true });
             }
         }
 
