@@ -66,8 +66,6 @@ namespace AkilliKargoTakip.UI
         private readonly List<MemoEdit> _ozetKutulari = new List<MemoEdit>();
         private readonly List<GridView> _tumViewler = new List<GridView>();
         private readonly List<Bitmap> _menuIkonlari = new List<Bitmap>();
-        private Bitmap? _ikonGunes;
-        private Bitmap? _ikonAy;
 
         private readonly LabelControl _lblToplamKargo = new LabelControl();
         private readonly LabelControl _lblDagitimda = new LabelControl();
@@ -388,7 +386,9 @@ namespace AkilliKargoTakip.UI
             {
                 try
                 {
-                    logoKutusu.Image = Image.FromFile(pngYolu);
+                    using MemoryStream ms = new MemoryStream(File.ReadAllBytes(pngYolu));
+                    using Image temp = Image.FromStream(ms);
+                    logoKutusu.Image = new Bitmap(temp);
                 }
                 catch
                 {
@@ -422,14 +422,11 @@ namespace AkilliKargoTakip.UI
                 BackColor = Color.Transparent
             };
 
-            _ikonGunes = GunesIkonuCiz();
-            _ikonAy = AyIkonuCiz();
-
             _btnTema.Text = string.Empty;
             _btnTema.Size = new Size(42, 42);
             _btnTema.Location = new Point(214, 3);
             _btnTema.ButtonStyle = BorderStyles.NoBorder;
-            _btnTema.ImageOptions.Image = _ikonAy;
+            _btnTema.ImageOptions.Image = AyIkonuCiz();
             _btnTema.ImageOptions.Location = ImageLocation.MiddleCenter;
             _btnTema.Appearance.BackColor = Color.FromArgb(37, 99, 235);
             _btnTema.Appearance.Options.UseBackColor = true;
@@ -587,7 +584,7 @@ namespace AkilliKargoTakip.UI
                     _renkAltYazi = Color.FromArgb(148, 163, 184);
                     _renkMetin = Color.FromArgb(241, 245, 249);
                     _renkSeciliSatir = Color.FromArgb(30, 64, 175);
-                    _btnTema.ImageOptions.Image = _ikonGunes;
+                    _btnTema.ImageOptions.Image = GunesIkonuCiz();
                     _btnTema.ToolTip = "Açık Moda Geç";
                     _btnTema.Appearance.BackColor = Color.FromArgb(245, 158, 11);
                 }
@@ -603,7 +600,7 @@ namespace AkilliKargoTakip.UI
                     _renkAltYazi = Color.FromArgb(100, 116, 139);
                     _renkMetin = Color.FromArgb(15, 23, 42);
                     _renkSeciliSatir = Color.FromArgb(219, 234, 254);
-                    _btnTema.ImageOptions.Image = _ikonAy;
+                    _btnTema.ImageOptions.Image = AyIkonuCiz();
                     _btnTema.ToolTip = "Karanlık Moda Geç";
                     _btnTema.Appearance.BackColor = Color.FromArgb(37, 99, 235);
                 }
@@ -2206,14 +2203,8 @@ namespace AkilliKargoTakip.UI
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            _yapayZekaServisi.Dispose();
-            foreach (Bitmap ikon in _menuIkonlari)
-            {
-                ikon.Dispose();
-            }
-            _ikonGunes?.Dispose();
-            _ikonAy?.Dispose();
             base.OnFormClosed(e);
+            _yapayZekaServisi.Dispose();
         }
     }
 }
