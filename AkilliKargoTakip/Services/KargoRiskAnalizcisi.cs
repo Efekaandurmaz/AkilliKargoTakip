@@ -4,6 +4,13 @@ namespace AkilliKargoTakip.Services
 {
     public class KargoRiskAnalizcisi
     {
+        private readonly MlGecikmeTahminServisi? _mlTahminServisi;
+
+        public KargoRiskAnalizcisi(MlGecikmeTahminServisi? mlTahminServisi = null)
+        {
+            _mlTahminServisi = mlTahminServisi;
+        }
+
         public KargoRiskRaporu RiskHesapla(KargoBase kargo)
         {
             ArgumentNullException.ThrowIfNull(kargo);
@@ -18,6 +25,7 @@ namespace AkilliKargoTakip.Services
                     KargoTuru = kargo.KargoTuruAdi,
                     Durum = kargo.Durum,
                     RiskPuani = 0,
+                    MlGecikmeOlasiligi = 0,
                     RiskSeviyesi = "Düşük",
                     Nedenler = kapaliNedenler,
                     OzetNeden = kapaliNedenler[0]
@@ -83,6 +91,10 @@ namespace AkilliKargoTakip.Services
                 nedenler.Add("Belirgin gecikme riski tespit edilmedi.");
             }
 
+            int mlOlasilik = _mlTahminServisi != null
+                ? _mlTahminServisi.TahminEt(kargo).GecikmeOlasiligiYuzde
+                : sinirliPuan;
+
             return new KargoRiskRaporu
             {
                 KargoId = kargo.Id,
@@ -90,6 +102,7 @@ namespace AkilliKargoTakip.Services
                 KargoTuru = kargo.KargoTuruAdi,
                 Durum = kargo.Durum,
                 RiskPuani = sinirliPuan,
+                MlGecikmeOlasiligi = mlOlasilik,
                 RiskSeviyesi = seviye,
                 Nedenler = nedenler,
                 OzetNeden = string.Join("; ", nedenler)

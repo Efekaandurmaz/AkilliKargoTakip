@@ -77,6 +77,82 @@ namespace AkilliKargoTakip.Data
             return DefaultAiModel;
         }
 
+        public static void SaveAiApiKey(string apiKey)
+        {
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                throw new ArgumentException("API anahtarı boş bırakılamaz.", nameof(apiKey));
+            }
+
+            string defaultConnection = "Data Source=akillikargo.db";
+            string provider = "Gemini";
+            string model = DefaultAiModel;
+
+            using (JsonDocument? existing = LoadConfigDocument())
+            {
+                if (existing != null)
+                {
+                    if (existing.RootElement.TryGetProperty("ConnectionStrings", out JsonElement connSection) &&
+                        connSection.TryGetProperty("DefaultConnection", out JsonElement connValue) &&
+                        !string.IsNullOrWhiteSpace(connValue.GetString()))
+                    {
+                        defaultConnection = connValue.GetString()!.Trim();
+                    }
+
+                    if (existing.RootElement.TryGetProperty("AiSettings", out JsonElement aiSection))
+                    {
+                        if (aiSection.TryGetProperty("Provider", out JsonElement providerValue) &&
+                            !string.IsNullOrWhiteSpace(providerValue.GetString()))
+                        {
+                            provider = providerValue.GetString()!.Trim();
+                        }
+
+                        if (aiSection.TryGetProperty("Model", out JsonElement modelValue) &&
+                            !string.IsNullOrWhiteSpace(modelValue.GetString()))
+                        {
+                            model = modelValue.GetString()!.Trim();
+                        }
+                    }
+                }
+            }
+
+            var configObject = new
+            {
+                ConnectionStrings = new
+                {
+                    DefaultConnection = defaultConnection
+                },
+                AiSettings = new
+                {
+                    Provider = provider,
+                    ApiKey = apiKey.Trim(),
+                    Model = model
+                }
+            };
+
+            string json = JsonSerializer.Serialize(configObject, new JsonSerializerOptions { WriteIndented = true });
+            string basePath = Path.Combine(AppContext.BaseDirectory, ConfigFileName);
+            File.WriteAllText(basePath, json);
+
+            string? locatedPath = FindConfigFilePath();
+            if (locatedPath != null && !string.Equals(Path.GetFullPath(locatedPath), Path.GetFullPath(basePath), StringComparison.OrdinalIgnoreCase))
+            {
+                File.WriteAllText(locatedPath, json);
+            }
+
+            DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
+            for (int i = 0; i < 4 && directory?.Parent != null; i++)
+            {
+                directory = directory.Parent;
+                string parentCandidate = Path.Combine(directory.FullName, ConfigFileName);
+                if (File.Exists(parentCandidate) &&
+                    !string.Equals(Path.GetFullPath(parentCandidate), Path.GetFullPath(basePath), StringComparison.OrdinalIgnoreCase))
+                {
+                    File.WriteAllText(parentCandidate, json);
+                }
+            }
+        }
+
         private static JsonDocument? LoadConfigDocument()
         {
             string? path = FindConfigFilePath();

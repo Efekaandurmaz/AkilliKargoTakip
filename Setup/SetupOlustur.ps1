@@ -5,7 +5,12 @@ $kokDizin = Split-Path -Parent $PSScriptRoot
 $projeDosyasi = Join-Path $kokDizin "AkilliKargoTakip\AkilliKargoTakip.csproj"
 $publishDizini = Join-Path $kokDizin "publish\app"
 $issDosyasi = Join-Path $PSScriptRoot "AkilliKargoTakip.iss"
-$isccYolu = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+$isccAdaylari = @(
+    (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
+    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+    "C:\Program Files\Inno Setup 6\ISCC.exe"
+)
+$isccYolu = $isccAdaylari | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 Write-Host "Release publish baslatiliyor..."
 dotnet publish $projeDosyasi -c Release -o $publishDizini
@@ -20,7 +25,7 @@ if (Test-Path $gizliAyar) {
 
 Get-ChildItem -Path $publishDizini -Filter "*.db*" -ErrorAction SilentlyContinue | Remove-Item -Force
 
-if (Test-Path $isccYolu) {
+if ($isccYolu) {
     Write-Host "Inno Setup ile AkilliKargoTakip_Setup.exe olusturuluyor..."
     & $isccYolu $issDosyasi
     if ($LASTEXITCODE -ne 0) {

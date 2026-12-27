@@ -20,6 +20,9 @@ namespace AkilliKargoTakip.Services
         [DisplayName("Risk Puanı")]
         public int RiskPuani { get; init; }
 
+        [DisplayName("ML.NET Olasılık (%)")]
+        public int MlGecikmeOlasiligi { get; init; }
+
         [DisplayName("Risk Seviyesi")]
         public string RiskSeviyesi { get; init; } = "Düşük";
 
