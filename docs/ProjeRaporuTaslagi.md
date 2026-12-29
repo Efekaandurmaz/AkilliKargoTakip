@@ -5,7 +5,7 @@
 
 ## Akıllı Kargo ve Teslimat Takip Otomasyonu
 
-- **Geliştiren:** [Öğrenci No] Efe Kaan DURMAZ
+- **Geliştiren:** [250541106] Efe Kaan DURMAZ
 - **Proje Yürütücüleri:** Dr. Öğr. Üyesi V. Cem BAYDOĞAN, Arş. Gör. Beyzanur DURMUŞ
 - **Tarih:** ARALIK – 2026
 - **GitHub Deposu:** https://github.com/Efekaandurmaz/AkilliKargoTakip
